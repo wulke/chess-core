@@ -56,7 +56,8 @@ flowchart LR
   mutating the chunk itself.
 - One manual-linking submission commits all requested `BookAnchor` rows
   atomically or rolls them all back together.
-- Issue `#8` only needs executable linking for target entity tables that already
-  exist in the canonical schema; later entity issues can activate the remaining
-  approved `target_type` values without changing the `BookAnchor` contract.
+- Issue `#8` delivered executable linking for `position_occurrence` and `puzzle`;
+  Issue `#28` activated the remaining approved `target_type` values (`game`,
+  `analysis_session`, `analysis_node`, `study_line`), so the full v1 `BookAnchor`
+  target boundary is now linkable without changing the `BookAnchor` contract.
 - v1 excludes `move_record` as a direct `BookAnchor` target type.

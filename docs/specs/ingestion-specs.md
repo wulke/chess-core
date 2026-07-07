@@ -21,7 +21,7 @@
 | ING-017 | WHEN a file-backed book/document import is retried and a matching `SourceDocument.content_hash` already exists in `complete` state THE SYSTEM SHALL skip duplicate whole-file re-import by default unless an explicit overwrite mode is requested. | [x] → #5 |
 | ING-018 | WHEN book/document chunk extraction fails under a `SourceDocument` THE SYSTEM SHALL mark the `SourceDocument` as `failed`. | [x] → #5 |
 | ING-019 | WHEN a failed book/document import is retried THE SYSTEM SHALL reuse the existing failed `SourceDocument`, reset `import_status` to `pending`, and rerun the chunk batch as a whole. | [x] → #5 |
-| ING-020 | WHEN a user links imported source text to one or more supported corpus targets after ingestion THE SYSTEM SHALL persist one `BookAnchor` per selected target and SHALL allow multiple targets per source chunk. | [ ] → #8 |
+| ING-020 | WHEN a user links imported source text to one or more supported corpus targets after ingestion THE SYSTEM SHALL persist one `BookAnchor` per selected target and SHALL allow multiple targets per source chunk. | [x] → #8, #28 |
 | ING-021 | WHEN an external LLM response is attached as freeform commentary THE SYSTEM SHALL persist it as an append-only `Annotation` without mutating imported source records directly. | [x] → #11 |
 | ING-022 | WHEN an external LLM response contains structured candidate-line exploration THE SYSTEM SHALL ingest it as an atomic first-class `AnalysisSession` plus `AnalysisNode` tree rooted at a chosen `PositionOccurrence`. | [x] → #13 |
 | ING-022a | WHEN a structured LLM line-import submission contains zero candidate-line nodes THE SYSTEM SHALL reject it before persisting any `AnalysisSession` or `AnalysisNode` rows. | [x] → #13 |
@@ -29,7 +29,7 @@
 | ING-022c | WHEN structured LLM line import creates derived analysis artifacts THE SYSTEM SHALL NOT mutate imported source rows directly. | [x] → #13 |
 | ING-022d | WHEN structured LLM line import creates an `AnalysisSession` THE SYSTEM SHALL derive `session_kind` from the chosen root `PositionOccurrence.source_kind` as `game -> postgame`, `puzzle -> puzzle-review`, `book -> book-review`, and `manual -> manual`. | [x] → #13 |
 | ING-023 | WHEN a file-backed v1 ingestion workflow commits its canonical `sqlite` import-unit writes and transitions `SourceDocument.import_status` to `complete` THE SYSTEM SHALL consider ingestion successful even if an analytics projection layer such as `duckdb` is absent. | [x] → #14 |
-| ING-024 | WHEN one manual-linking submission contains several selected targets THE SYSTEM SHALL commit all requested `BookAnchor` rows atomically or roll them all back together. | [ ] → #8 |
-| ING-025 | WHEN a manual-linking submission references a `BookChunk` that does not exist THE SYSTEM SHALL reject the submission without persisting any `BookAnchor` rows. | [ ] → #8 |
-| ING-026 | WHEN a manual-linking submission references a target entity that does not exist for the selected `target_type` THE SYSTEM SHALL reject the submission without persisting any `BookAnchor` rows. | [ ] → #8 |
+| ING-024 | WHEN one manual-linking submission contains several selected targets THE SYSTEM SHALL commit all requested `BookAnchor` rows atomically or roll them all back together. | [x] → #8, #28 |
+| ING-025 | WHEN a manual-linking submission references a `BookChunk` that does not exist THE SYSTEM SHALL reject the submission without persisting any `BookAnchor` rows. | [x] → #8, #28 |
+| ING-026 | WHEN a manual-linking submission references a target entity that does not exist for the selected `target_type` THE SYSTEM SHALL reject the submission without persisting any `BookAnchor` rows. | [x] → #8, #28 |
 | ING-027 | WHEN an annotation attach workflow targets a `move_record` THE SYSTEM SHALL add commentary as `Annotation` enrichment without rewriting, clearing, or auto-copying `MoveRecord.comment_text`. | [x] → #11 |
