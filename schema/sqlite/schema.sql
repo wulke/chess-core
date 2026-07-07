@@ -33,6 +33,9 @@ CREATE TABLE source_documents (
 CREATE INDEX source_documents_content_hash_idx
 ON source_documents (content_hash);
 
+-- @spec ING-011
+-- @spec ING-012
+-- @spec ING-013
 -- @spec PZL-008
 CREATE UNIQUE INDEX source_documents_active_content_hash_unique
 ON source_documents (content_hash)
@@ -62,6 +65,8 @@ CREATE TABLE games (
   CHECK (opening_name IS NULL OR trim(opening_name) <> '')
 );
 
+-- @spec CRP-013
+-- @spec ING-014
 CREATE UNIQUE INDEX games_source_document_external_key_unique
 ON games (source_document_id, external_game_key);
 

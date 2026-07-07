@@ -44,5 +44,6 @@ sequenceDiagram
 
 ## Reading Notes
 - The retry path is file-scoped for provenance but game-scoped for deduplication.
+- Per-game deduplication is workflow-driven: on retry the workflow checks for an existing `Game` by (`source_document_id`, `external_game_key`) and skips that game's whole subtree (`PositionOccurrence` and `MoveRecord`) within the same per-game transaction. The `games (source_document_id, external_game_key)` unique index is the schema backstop. Unlike the puzzle path, PGN games do not use a row-level `IGNORE` trigger because a `Game` owns a dependent move/position subtree.
 - v1 PGN ingestion creates mainline `PositionOccurrence` rows only.
 - `MoveRecord` links games to positions in both sequence and provenance terms.

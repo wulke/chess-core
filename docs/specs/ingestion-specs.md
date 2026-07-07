@@ -12,10 +12,10 @@
 | ING-008 | WHEN PGN ingestion processes a file THE SYSTEM SHALL preserve the original PGN text on each imported `Game`. | [x] → #4 |
 | ING-009 | WHEN PGN ingestion processes a game THE SYSTEM SHALL normalize individual moves into `MoveRecord` rows. | [x] → #4 |
 | ING-010 | WHEN PGN ingestion processes a game THE SYSTEM SHALL derive `PositionOccurrence` rows for mainline game positions in v1. | [x] → #4 |
-| ING-011 | WHEN a file-backed PGN import is retried and a matching `SourceDocument.content_hash` already exists in `complete` state THE SYSTEM SHALL skip duplicate whole-file re-import by default unless an explicit overwrite mode is requested. | [ ] → #7 |
-| ING-012 | WHEN a PGN import fails partway through a multi-game file THE SYSTEM SHALL retain the existing `SourceDocument` and support retry under that same record. | [ ] → #7 |
-| ING-013 | WHEN a PGN import is retried under an existing failed `SourceDocument` THE SYSTEM SHALL reset `import_status` to `pending` before resuming domain-record ingestion. | [ ] → #7 |
-| ING-014 | WHEN a PGN import is retried after partial success THE SYSTEM SHALL deduplicate per game using `Game.external_game_key` within the existing `SourceDocument`. | [ ] → #7 |
+| ING-011 | WHEN a file-backed PGN import is retried and a matching `SourceDocument.content_hash` already exists in `complete` state THE SYSTEM SHALL skip duplicate whole-file re-import by default unless an explicit overwrite mode is requested. | [x] → #7 |
+| ING-012 | WHEN a PGN import fails partway through a multi-game file THE SYSTEM SHALL retain the existing `SourceDocument` and support retry under that same record. | [x] → #7 |
+| ING-013 | WHEN a PGN import is retried under an existing failed `SourceDocument` THE SYSTEM SHALL reset `import_status` to `pending` before resuming domain-record ingestion. | [x] → #7 |
+| ING-014 | WHEN a PGN import is retried after partial success THE SYSTEM SHALL deduplicate per game using `Game.external_game_key` within the existing `SourceDocument`. | [x] → #7 |
 | ING-015 | WHEN book/document ingestion processes extracted text THE SYSTEM SHALL create `BookChunk` rows even if chapter labels, section labels, or page ranges are unavailable. | [x] → #5 |
 | ING-016 | WHEN book/document ingestion receives citation metadata THE SYSTEM SHALL preserve chapter labels, section labels, and page ranges on `BookChunk` rows. | [x] → #5 |
 | ING-017 | WHEN a file-backed book/document import is retried and a matching `SourceDocument.content_hash` already exists in `complete` state THE SYSTEM SHALL skip duplicate whole-file re-import by default unless an explicit overwrite mode is requested. | [x] → #5 |
