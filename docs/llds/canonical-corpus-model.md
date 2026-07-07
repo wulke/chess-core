@@ -199,8 +199,11 @@ This LLD defines the canonical entity boundaries for the `chess-core` study corp
     - `created_at`
     - `updated_at`
   - Notes:
-    - `origin_analysis_session_id` records promotion from a specific analysis session when applicable.
-    - provenance from books, games, or imported sources may still be attached through `BookAnchor` and `Annotation`.
+    - `origin_analysis_session_id` records promotion from a specific analysis session when applicable and is a declared foreign key to `AnalysisSession.id`; because the `StudyLine` keeps its own durable chess content (`root_fen`, `canonical_line_uci`), the link uses `ON DELETE SET NULL` so deleting the originating session clears provenance without deleting the promoted study artifact.
+    - promotion into a `StudyLine` is a single-row insert whose `canonical_line_uci` is caller-supplied denormalized content copied from the reviewed variation or plan, so no multi-row transaction is required for the basic promotion step.
+    - `created_at` and `updated_at` carry lifecycle metadata; `updated_at` is auto-touched by the schema on every `UPDATE` that does not explicitly supply a new value, while still respecting a caller-supplied value.
+    - `status` transitions between `active` and `archived` are caller-driven lifecycle writes; v1 does not add a separate archive trigger.
+    - a `StudyLine` is an active `Annotation` target in v1, while `BookAnchor` linking to `study_line` remains gated on Issue `#8` and is still rejected by the v1 linking trigger.
 
 #### Linking and annotations
 - **BookAnchor**

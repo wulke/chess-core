@@ -66,11 +66,24 @@ flowchart LR
         OrderSemantics --> OptAnn[Optionally persist Annotation on the created AnalysisSession]:::output
     end
 
+    subgraph Lane4[StudyLine promotion from analysis]
+        direction LR
+        User --> Pick[Choose a durable variation or plan from an AnalysisSession]:::lane
+        Pick --> Promote[Promote into a reusable StudyLine with self-contained root_fen and canonical_line_uci]:::output
+        Promote --> SLOrigin[Record origin_analysis_session_id provenance when promotion comes from a session]:::output
+        Promote --> SLLifecycle[Track status and updated_at lifecycle metadata]:::output
+    end
+
+    SaveSession --> Pick
     Root --> Review
     Root --> Analyze
 ```
 
 ## Reading Notes
+- Promotion of a durable variation or plan from an `AnalysisSession` creates a
+  reusable `StudyLine` whose chess content (`root_fen`, `canonical_line_uci`) is
+  self-contained; `origin_analysis_session_id` records optional provenance back
+  to the originating session and clears to null if that session is deleted.
 - Puzzle provenance for review flows through the root `PositionOccurrence`, not a
   direct `puzzle_id` on `AnalysisSession`.
 - Analysis-tree persistence is atomic per capture submission; failed node

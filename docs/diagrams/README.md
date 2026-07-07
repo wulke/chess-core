@@ -39,5 +39,5 @@ companions, not normative sources.
    - puzzle import/manual entry, root puzzle context, LLM annotation attach, and LLM analysis session flows
    - backed by storage/ingestion LLD, corpus model LLD, `ING-021` through `ING-023`, and `PZL-001` through `PZL-017`
 6. [v1-schema-fk-erd.md](/Users/trevorwulke/workspace/chess-core/docs/diagrams/v1-schema-fk-erd.md)
-   - concrete v1 schema entity-relationship view for the 10 implemented corpus tables and their declared foreign-key links
+   - concrete v1 schema entity-relationship view for the 11 implemented corpus tables and their declared foreign-key links
    - backed by corpus model LLD, corpus model specs, and the implemented `sqlite` schema

@@ -154,6 +154,19 @@ must make.
     - every persisted node reuses the chosen root `PositionOccurrence` through `root_position_occurrence_id` so later lookup back to the studied position does not require joining through the session row first
     - v1 review capture accepts caller-supplied `node_index` values so deterministic node identity can survive retry or replay of the same logical tree
     - v1 structured multi-line imports use shared-prefix tree semantics, so lines that share an opening sequence reuse the same ancestor `AnalysisNode` rows and branch only at the point of divergence
+- **StudyLine promotion from analysis**
+  - Input:
+    - a reviewed variation or plan sourced from an existing `AnalysisSession` when applicable, or entered directly
+  - Output:
+    - `StudyLine`
+    - optionally `Annotation`
+  - Guarantees:
+    - a durable variation or plan is promoted into a reusable `StudyLine` whose chess content (`root_fen`, `canonical_line_uci`) is self-contained and does not depend on the originating session remaining present
+    - `origin_analysis_session_id` records provenance back to a specific `AnalysisSession` when the promotion comes from one and is nullable otherwise
+    - `origin_analysis_session_id` is enforced as a real foreign key; deleting the originating `AnalysisSession` clears provenance (`ON DELETE SET NULL`) instead of deleting the promoted study artifact
+    - `line_purpose` and `status` are constrained to the approved enum sets
+    - the schema auto-touches `updated_at` on every `UPDATE` that does not explicitly supply a new value, while still respecting a caller-supplied value
+    - the `StudyLine` becomes an active `Annotation` target once the `study_lines` table exists; `BookAnchor` linking to `study_line` remains gated on Issue `#8` and is still rejected by the v1 linking trigger
 
 ## Logic Flow
 
@@ -178,6 +191,10 @@ must make.
      - insert the `AnalysisNode` tree in one transaction with caller-supplied per-session `node_index`, per-sibling `branch_order`, and depth-consistent `ply_depth`
      - enforce sibling `branch_order` uniqueness at the canonical-store layer, including the root-level sibling set where `parent_node_id` is null
    - study line creation
+     - validate the chosen `line_purpose` and `status` against the approved enum sets
+     - validate `origin_analysis_session_id` against an existing `AnalysisSession` when promotion comes from one, or leave it null
+     - insert one `StudyLine` row with caller-supplied durable chess content (`root_fen`, `canonical_line_uci`)
+     - let the schema maintain `updated_at` on later lifecycle writes
    - annotations
 5. Defer any future analytical projections until the canonical store is stable and query needs justify them.
    - a missing projection layer does not reopen or invalidate a completed canonical ingestion
@@ -198,6 +215,7 @@ must make.
 - One candidate line tree write fails after the session row is inserted -> roll back the full analysis-session capture so the canonical store does not retain an orphaned or partial review tree.
 - A user never installs `duckdb` -> all v1 ingestion and study flows still work.
 - A future analytics projection disagrees with `sqlite` -> `sqlite` remains the source of truth and the projection must be rebuilt.
+- The originating `AnalysisSession` is deleted after a `StudyLine` was promoted from it -> keep the `StudyLine` and clear `origin_analysis_session_id` instead of deleting the promoted study artifact.
 
 ## Trigger Contract Reference
 
@@ -225,6 +243,7 @@ operations remain safe.
 | `analysis_nodes_mark_session_nonempty_after_insert` | The first inserted `AnalysisNode` for a session must mark that session as nonempty by creating its guard row if one does not already exist. | None | A safe node insert must use an `analysis_session_id` that references an existing `AnalysisSession`; callers must allow the schema to manage `analysis_session_nonempty_guards` automatically instead of writing guard rows directly. |
 | `analysis_nodes_refresh_session_nonempty_after_update` | Updating an `AnalysisNode` must keep the destination session marked nonempty and must remove the old session's guard row only if that old session no longer has any nodes. | None | Safe creation of rows that may later move between sessions requires valid `AnalysisSession` ownership and assumes callers will let the schema maintain `analysis_session_nonempty_guards` as node membership changes. |
 | `analysis_nodes_refresh_session_nonempty_after_delete` | Deleting an `AnalysisNode` must clear the owning session's guard row only when that session no longer contains any nodes. | None | Safe node creation assumes later deletions will happen through normal schema writes so `analysis_session_nonempty_guards` stays in sync automatically; callers must not treat guard rows as user-managed state. |
-| `annotations_validate_insert_target` | Every inserted `Annotation` must target an existing annotatable v1 entity and must not use a target type that is still out of scope for v1 annotation. | `annotation target does not exist`; `annotation target type is not yet annotatable in v1 schema` | `target_type` must be one of the currently annotatable v1 target types; `target_id` must reference an existing row in the table implied by `target_type`; `study_line` must not be used until that target type becomes annotatable. |
+| `study_lines_touch_updated_at_after_update` | Every `StudyLine` update must advance lifecycle metadata by auto-touching `updated_at` unless the caller explicitly supplies a new value. | None | A safe insert must provide approved `line_purpose` and `status` enum values plus non-empty `title`, `root_fen`, and `canonical_line_uci`; when `origin_analysis_session_id` is set it must reference an existing `AnalysisSession`, and foreign-key enforcement (with `PRAGMA foreign_keys = ON`) clears provenance to null (`ON DELETE SET NULL`) if that session is later deleted rather than deleting the promoted study artifact. |
+| `annotations_validate_insert_target` | Every inserted `Annotation` must target an existing annotatable v1 entity. | `annotation target does not exist` | `target_type` must be one of the eight approved v1 annotation target types (`position_occurrence`, `study_line`, `game`, `puzzle`, `book_chunk`, `analysis_session`, `analysis_node`, `move_record`); `target_id` must reference an existing row in the table implied by `target_type`, including `study_line` now that the `study_lines` table exists. |
 | `annotations_prevent_update` | `Annotation` rows are append-only and may not be edited in place. | `annotations are append-only` | A safe insert assumes the caller will never rely on mutating the row later; corrections or new commentary must be written as a new `Annotation`. |
 | `annotations_prevent_delete` | `Annotation` rows are append-only and may not be deleted after creation. | `annotations are append-only` | A safe insert assumes the caller will never rely on deleting the row later; superseding commentary must be modeled by adding another `Annotation`, not removing the original. |

@@ -8,7 +8,7 @@ Backed by:
 - Specs: `CRP-004` through `CRP-050`
 
 This ERD is a consumer-facing reference for the currently implemented v1 `sqlite`
-schema. It shows the 10 concrete corpus tables and the declared foreign-key
+schema. It shows the 11 concrete corpus tables and the declared foreign-key
 relationships between them. Runtime-resolved polymorphic targets are called out
 below the diagram instead of being drawn as native Mermaid FK edges.
 
@@ -66,6 +66,13 @@ erDiagram
         INTEGER root_position_occurrence_id FK
     }
 
+    study_lines {
+        INTEGER id PK
+        INTEGER origin_analysis_session_id FK
+        TEXT line_purpose
+        TEXT status
+    }
+
     annotations {
         INTEGER id PK
         TEXT target_type
@@ -83,6 +90,7 @@ erDiagram
     analysis_sessions ||--o{ analysis_nodes : analysis_session_id
     analysis_nodes o|--o{ analysis_nodes : parent_node_id
     position_occurrences ||--o{ analysis_nodes : root_position_occurrence_id
+    analysis_sessions ||--o{ study_lines : origin_analysis_session_id
 ```
 
 ## Reading Notes
@@ -98,7 +106,9 @@ erDiagram
   edges.
 - `annotations.target_type` and `annotations.target_id` are also polymorphic and
   runtime-validated, so `annotations` appears as an entity without native
-  Mermaid FK edges.
-- `StudyLine` remains part of the approved design chain, but it is not one of
-  the 10 currently implemented corpus tables in `schema/sqlite/schema.sql`, so
-  it is intentionally outside this implemented-schema ERD.
+  Mermaid FK edges. `study_line` is an active annotation target now that the
+  `study_lines` table exists.
+- `study_lines.origin_analysis_session_id` is an optional provenance link back to
+  the originating `AnalysisSession`; the promoted study artifact keeps its own
+  durable chess content (`root_fen`, `canonical_line_uci`) and survives deletion
+  of that session via `ON DELETE SET NULL`.
