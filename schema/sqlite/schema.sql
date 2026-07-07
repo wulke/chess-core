@@ -163,8 +163,34 @@ BEGIN
         WHERE id = NEW.target_id
       )
     THEN RAISE(ROLLBACK, 'book anchor target does not exist')
-    WHEN NEW.target_type IN ('study_line', 'game', 'analysis_session', 'analysis_node')
-    THEN RAISE(ROLLBACK, 'book anchor target type is not yet linkable in v1 schema')
+    WHEN NEW.target_type = 'game'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM games
+        WHERE id = NEW.target_id
+      )
+    THEN RAISE(ROLLBACK, 'book anchor target does not exist')
+    WHEN NEW.target_type = 'analysis_session'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM analysis_sessions
+        WHERE id = NEW.target_id
+      )
+    THEN RAISE(ROLLBACK, 'book anchor target does not exist')
+    WHEN NEW.target_type = 'analysis_node'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM analysis_nodes
+        WHERE id = NEW.target_id
+      )
+    THEN RAISE(ROLLBACK, 'book anchor target does not exist')
+    WHEN NEW.target_type = 'study_line'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM study_lines
+        WHERE id = NEW.target_id
+      )
+    THEN RAISE(ROLLBACK, 'book anchor target does not exist')
   END;
 END;
 
