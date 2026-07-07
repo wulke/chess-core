@@ -899,6 +899,58 @@ BEGIN
     );
 END;
 
+-- @spec CRP-031
+-- @spec CRP-032
+-- @spec CRP-033
+CREATE TABLE study_lines (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL CHECK (trim(title) <> ''),
+  line_purpose TEXT NOT NULL CHECK (
+    line_purpose IN (
+      'opening-reference',
+      'middlegame-plan',
+      'tactical-motif',
+      'endgame-technique',
+      'defensive-resource',
+      'refutation',
+      'calculation-pattern',
+      'mistake-pattern',
+      'memorize',
+      'review-later'
+    )
+  ),
+  root_fen TEXT NOT NULL CHECK (trim(root_fen) <> ''),
+  canonical_line_uci TEXT NOT NULL CHECK (trim(canonical_line_uci) <> ''),
+  origin_analysis_session_id INTEGER REFERENCES analysis_sessions(id) ON DELETE SET NULL,
+  summary TEXT,
+  status TEXT NOT NULL CHECK (status IN ('active', 'archived')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (summary IS NULL OR trim(summary) <> '')
+);
+
+CREATE INDEX study_lines_origin_session_idx
+ON study_lines (origin_analysis_session_id);
+
+CREATE INDEX study_lines_status_purpose_idx
+ON study_lines (status, line_purpose);
+
+-- @spec CRP-032
+-- Auto-touch updated_at on UPDATE when the caller does not supply a new value,
+-- while still respecting an explicit caller-supplied updated_at. The StudyLine
+-- keeps its own durable chess content (root_fen, canonical_line_uci), so losing
+-- the originating analysis session sets provenance to null rather than deleting
+-- the study artifact.
+CREATE TRIGGER study_lines_touch_updated_at_after_update
+AFTER UPDATE ON study_lines
+FOR EACH ROW
+WHEN NEW.updated_at = OLD.updated_at
+BEGIN
+  UPDATE study_lines
+  SET updated_at = CURRENT_TIMESTAMP
+  WHERE id = NEW.id;
+END;
+
 -- @spec CRP-038
 -- @spec CRP-039
 -- @spec CRP-040
@@ -999,7 +1051,12 @@ BEGIN
       )
     THEN RAISE(ABORT, 'annotation target does not exist')
     WHEN NEW.target_type = 'study_line'
-    THEN RAISE(ABORT, 'annotation target type is not yet annotatable in v1 schema')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM study_lines
+        WHERE id = NEW.target_id
+      )
+    THEN RAISE(ABORT, 'annotation target does not exist')
   END;
 END;
 
