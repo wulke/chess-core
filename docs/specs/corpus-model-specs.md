@@ -14,7 +14,7 @@
 | CRP-010 | WHEN a `PositionOccurrence` is stored THE SYSTEM SHALL persist `is_mainline` to distinguish mainline positions from non-mainline contexts. | [x] → #4 |
 | CRP-011 | WHEN a `PositionOccurrence` belongs to a game context THE SYSTEM SHALL allow a direct nullable `game_id` reference to the owning `Game` for join-friendly access independent of polymorphic source resolution. | [x] → #4 |
 | CRP-012 | WHEN `chess-core` stores a game imported into the corpus THE SYSTEM SHALL represent it as a `Game` with player metadata, event metadata, result metadata, and preserved PGN text. | [x] → #4 |
-| CRP-013 | WHEN a `Game` is stored THE SYSTEM SHALL persist `external_game_key` as the stable per-game deduplication key used during PGN retry. | [ ] → #7 |
+| CRP-013 | WHEN a `Game` is stored THE SYSTEM SHALL persist `external_game_key` as the stable per-game deduplication key used during PGN retry. | [x] → #7 |
 | CRP-014 | WHEN optional PGN metadata such as `played_at`, `termination`, `eco_code`, or `opening_name` is unavailable THE SYSTEM SHALL allow those `Game` fields to remain null. | [x] → #4 |
 | CRP-015 | WHEN `chess-core` stores a normalized game move THE SYSTEM SHALL represent it as a first-class `MoveRecord`. | [x] → #4 |
 | CRP-016 | WHEN a `MoveRecord` is stored THE SYSTEM SHALL persist a direct `game_id` reference to its owning `Game`. | [x] → #4 |
