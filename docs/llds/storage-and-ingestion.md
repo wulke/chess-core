@@ -118,8 +118,8 @@ must make.
     - a source chunk may link to many targets
     - one workflow submission may persist multiple `BookAnchor` rows for the same source chunk
     - one workflow submission is atomic for `BookAnchor` persistence; if any selected target fails validation or insert, no partial anchor set is committed for that submission
-    - `BookAnchor.target_type` is constrained to the approved v1 enum set even if some target entity tables are implemented in later issues
-    - Issue `#8` only requires target-resolution checks for canonical target tables that already exist in the repo at implementation time; later entity issues extend the workflow to their own approved target types without changing the `BookAnchor` contract
+    - `BookAnchor.target_type` is constrained to the approved v1 enum set
+    - Issue `#8` delivered the linking contract plus `position_occurrence` and `puzzle` target checks; Issue `#28` extended the same referential-integrity check to `game`, `analysis_session`, `analysis_node`, and `study_line`, so every approved enum `target_type` resolves against its owning table without changing the `BookAnchor` contract
 
 - **LLM annotation attach**
   - Input:
@@ -166,7 +166,7 @@ must make.
     - `origin_analysis_session_id` is enforced as a real foreign key; deleting the originating `AnalysisSession` clears provenance (`ON DELETE SET NULL`) instead of deleting the promoted study artifact
     - `line_purpose` and `status` are constrained to the approved enum sets
     - the schema auto-touches `updated_at` on every `UPDATE` that does not explicitly supply a new value, while still respecting a caller-supplied value
-    - the `StudyLine` becomes an active `Annotation` target once the `study_lines` table exists; `BookAnchor` linking to `study_line` remains gated on Issue `#8` and is still rejected by the v1 linking trigger
+    - the `StudyLine` is an active `Annotation` target now that the `study_lines` table exists, and is also an active `BookAnchor` target now that Issue `#28` activated the `study_line` linking workflow
 
 ## Logic Flow
 
@@ -228,7 +228,7 @@ operations remain safe.
 
 | Trigger name | Invariant enforced | Error raised | Insert preconditions |
 |---|---|---|---|
-| `book_anchors_validate_insert_target` | Every `BookAnchor` insert must point at an existing `BookChunk`, must target an existing supported entity, and must not use a target type that is still out of scope for v1 linking. | `book anchor source chunk does not exist`; `book anchor target does not exist`; `book anchor target type is not yet linkable in v1 schema` | `book_chunk_id` must reference an existing `BookChunk`; `target_type` must be one of the currently linkable v1 target types; `target_id` must exist in the table implied by `target_type`. |
+| `book_anchors_validate_insert_target` | Every `BookAnchor` insert must point at an existing `BookChunk` and must target an existing supported entity for the chosen `target_type`. | `book anchor source chunk does not exist`; `book anchor target does not exist` | `book_chunk_id` must reference an existing `BookChunk`; `target_type` must be one of the approved v1 target types (`position_occurrence`, `study_line`, `game`, `puzzle`, `analysis_session`, `analysis_node`); `target_id` must exist in the table implied by `target_type`. |
 | `puzzles_skip_duplicate_file_backed_import_retry` | A retry of a file-backed puzzle dataset import must silently skip puzzle rows that already committed under the dataset's deduplication rules instead of inserting duplicates. | `IGNORE` | The caller may safely insert only when the row is not a duplicate of an existing puzzle by `external_puzzle_id` when present or by (`source_provider`, `fen`) when `external_puzzle_id` is null; if `source_document_id` is set for this retry path, it must reference an existing `SourceDocument` with `source_type = 'puzzle-dataset'`, and `source_provider` must be `import`. |
 | `puzzles_create_root_position_occurrence` | Every inserted `Puzzle` must immediately gain a root `PositionOccurrence` anchored to that puzzle. | None | A safe puzzle insert must provide values that also allow the derived root `PositionOccurrence` to satisfy the `puzzle` source-kind contract: the new `Puzzle` row must exist, `fen` must be valid, and the generated `source_ref_id = puzzle.id` path must remain valid. |
 | `position_occurrences_validate_insert_context` | Every inserted `PositionOccurrence` must use a source context that matches its `source_kind`, required foreign keys, and allowed nullability rules. | `game position occurrence requires source_ref_id`; `game position occurrence requires game_id`; `game position occurrence source_ref_id must match game_id`; `game position occurrence references unknown game`; `book position occurrence requires source_ref_id`; `book position occurrence must not set game_id`; `book position occurrence references unknown book chunk`; `puzzle position occurrence requires source_ref_id`; `puzzle position occurrence must not set game_id`; `puzzle position occurrence references unknown puzzle`; `manual position occurrence must not set source_ref_id`; `manual position occurrence must not set game_id` | For `game`, set `source_ref_id = game_id` and ensure that `Game` exists; for `book`, set `source_ref_id` to an existing `BookChunk` and leave `game_id` null; for `puzzle`, set `source_ref_id` to an existing `Puzzle` and leave `game_id` null; for `manual`, leave both `source_ref_id` and `game_id` null. |

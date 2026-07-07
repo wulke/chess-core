@@ -227,21 +227,3 @@ fi
 after_atomic_failure_count="$(sqlite3 "$DB_PATH" "SELECT COUNT(*) FROM book_anchors;")"
 [[ "$after_atomic_failure_count" == "2" ]] \
   || { echo "atomic rollback anchor count assertion failed: got [$after_atomic_failure_count]" >&2; exit 1; }
-
-if sqlite3 "$DB_PATH" 2>/dev/null <<'SQL'
-INSERT INTO book_anchors (
-  book_chunk_id,
-  target_type,
-  target_id,
-  anchor_kind
-) VALUES (
-  1,
-  'study_line',
-  1,
-  'discussion'
-);
-SQL
-then
-  echo "expected unresolved approved target_type insert to fail before owning table exists" >&2
-  exit 1
-fi

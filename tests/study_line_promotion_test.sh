@@ -4,7 +4,10 @@ set -euo pipefail
 # @spec CRP-031
 # @spec CRP-032
 # @spec CRP-033
+# @spec CRP-037
 # @spec CRP-038
+# @spec CRP-050
+# @spec ING-026
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SCHEMA_PATH="$ROOT_DIR/schema/sqlite/schema.sql"
@@ -255,9 +258,11 @@ study_line_annotation_row="$(sqlite3 -tabs "$DB_PATH" "SELECT target_type, targe
 [[ "$study_line_annotation_row" == $'study_line\t1\tsummary' ]] \
   || { echo "study_line annotation assertion failed: got [$study_line_annotation_row]" >&2; exit 1; }
 
-# Boundary lock: a BookAnchor to a study_line is still out of scope because
-# manual linking (issue #8) has not activated that target type yet.
-if sqlite3 -cmd 'PRAGMA foreign_keys = ON' "$DB_PATH" 2>/dev/null <<'SQL'
+# CRP-037 / CRP-050 / ING-026: now that Issue #28 activated the study_line
+# linking workflow, a BookAnchor to a study_line is accepted and resolves
+# against the existing study_lines table (the manual-linking contract no longer
+# rejects this approved target type).
+sqlite3 -cmd 'PRAGMA foreign_keys = ON' "$DB_PATH" <<'SQL'
 INSERT INTO book_chunks (
   source_document_id,
   chunk_index,
@@ -280,9 +285,9 @@ INSERT INTO book_anchors (
   'reference'
 );
 SQL
-then
-  echo "expected book anchor to study_line to remain rejected (issue #8 boundary)" >&2
-  exit 1
-fi
+
+study_line_anchor_row="$(sqlite3 -tabs "$DB_PATH" "SELECT book_chunk_id, target_type, target_id, anchor_kind FROM book_anchors WHERE target_type = 'study_line';")"
+[[ "$study_line_anchor_row" == $'1\tstudy_line\t1\treference' ]] \
+  || { echo "study_line book anchor assertion failed: got [$study_line_anchor_row]" >&2; exit 1; }
 
 echo "study line promotion test passed"

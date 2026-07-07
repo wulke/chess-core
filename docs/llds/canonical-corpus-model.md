@@ -203,7 +203,7 @@ This LLD defines the canonical entity boundaries for the `chess-core` study corp
     - promotion into a `StudyLine` is a single-row insert whose `canonical_line_uci` is caller-supplied denormalized content copied from the reviewed variation or plan, so no multi-row transaction is required for the basic promotion step.
     - `created_at` and `updated_at` carry lifecycle metadata; `updated_at` is auto-touched by the schema on every `UPDATE` that does not explicitly supply a new value, while still respecting a caller-supplied value.
     - `status` transitions between `active` and `archived` are caller-driven lifecycle writes; v1 does not add a separate archive trigger.
-    - a `StudyLine` is an active `Annotation` target in v1, while `BookAnchor` linking to `study_line` remains gated on Issue `#8` and is still rejected by the v1 linking trigger.
+    - a `StudyLine` is an active `Annotation` target in v1 and is also an active `BookAnchor` target now that Issue `#28` activated the `study_line` linking workflow against the existing `study_lines` table.
 
 #### Linking and annotations
 - **BookAnchor**
@@ -228,8 +228,8 @@ This LLD defines the canonical entity boundaries for the `chess-core` study corp
       | `analysis_session` | `AnalysisSession.id` |
       | `analysis_node` | `AnalysisNode.id` |
     - `move_record` is intentionally excluded from `target_type` in v1 because book prose is expected to anchor to positions, lines, games, puzzles, or analysis context rather than a single normalized move row.
-    - the `target_type` enum is the approved v1 boundary even when some target entity tables land in later issues; adding a new supported workflow later must reuse this boundary rather than widening it ad hoc
-    - Issue `#8` only requires link creation against target entity tables that already exist in the canonical schema at implementation time; future issues may activate additional approved target types once their owning tables are present
+    - the `target_type` enum is the approved v1 boundary; adding a new supported workflow later must reuse this boundary rather than widening it ad hoc
+    - Issue `#8` delivered the `BookAnchor` contract plus `position_occurrence` and `puzzle` linking; Issue `#28` activated the remaining approved target types (`game`, `analysis_session`, `analysis_node`, `study_line`) against their now-existing tables, so every approved enum `target_type` is linkable with a referential-integrity check
 
 - **Annotation**
   - Purpose: Attach commentary, labels, or evaluations to corpus objects.
