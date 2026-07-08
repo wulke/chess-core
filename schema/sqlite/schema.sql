@@ -1106,3 +1106,14 @@ FOR EACH ROW
 BEGIN
   SELECT RAISE(ABORT, 'annotations are append-only');
 END;
+
+-- @spec REL-001
+-- @spec REL-002
+CREATE TABLE schema_version (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  version TEXT NOT NULL CHECK (trim(version) <> ''),
+  released_at TEXT NOT NULL
+);
+
+INSERT INTO schema_version (id, version, released_at)
+VALUES (1, '1.0.0', '2026-07-08');

@@ -50,3 +50,31 @@ Raw chess artifacts (PGN, PDF, notes)
 - **Loose ecosystem integration vs repo unification**: The ecosystem will integrate through shared contracts instead of forcing all tools into one codebase. This preserves independence for tools like game search, book ingestion, LLM annotation, live note capture, and engine experimentation, while still allowing them to contribute to the same study corpus.
 - **Progressive enrichment vs perfect ingestion**: Imported book content and external artifacts will be usable before they are perfectly linked to positions or lines. This keeps ingestion practical and allows higher-quality anchors and derived study lines to be added incrementally over time.
 - **Minimum ingestion promise vs perfect extraction**: v1 ingestion guarantees support for PGN files, PDF source documents with extracted text chunks and citations, canonical relational records for games/moves/positions/source documents/book chunks, and manual linking to positions or `StudyLine`s. Automatic diagram extraction, perfect OCR cleanup, and full semantic linking are deferred.
+
+## Release & Versioning Strategy
+
+### Goal
+Give downstream consumers (starting with the first client project vendoring `chess-core` as a git submodule) a reliable way to pin to a known-good schema state, detect drift between the vendored commit and the schema actually loaded into a database, and understand what changed between versions.
+
+### Strategy
+- **Options**:
+  - Option A: Git tags only. SemVer tags on the repo are the sole version record; consumers trust whatever commit their submodule points to.
+  - Option B: Git tags plus a runtime `schema_version` row baked into `schema.sql`, so any database built from the schema can be queried for the version it was built from, independent of how it was vendored (submodule, copy-paste, future package).
+  - Option C: A full migration-tracking system (per-version migration scripts, `schema_migrations` history table). Deferred as over-engineering for a single-maintainer, pre-migration-history project — `chess-core` currently ships one canonical `schema.sql`, not incremental migrations.
+- **Decision**: Option B. The marginal cost of one small table is low, it pays off immediately for solo defensive checks (e.g. an app can assert `schema_version.version` matches what it was built against), and it removes a future migration cost if this project is open-sourced later, since external consumers won't all vendor via git submodule. Option C is deferred until there is an actual need to apply incremental migrations to an existing database rather than re-running one `schema.sql`.
+
+### Versioning Rule
+- SemVer (`MAJOR.MINOR.PATCH`) tags on `main`, e.g. `v1.2.0`.
+- **MAJOR**: a backward-incompatible schema change — dropped/renamed table or column, a tightened `CHECK`/`NOT NULL`/foreign-key constraint, or trigger behavior change that could break existing downstream queries or writes.
+- **MINOR**: additive, backward-compatible change — new table, new nullable column, new trigger, new index, new EARS spec implemented without touching existing shape or constraints.
+- **PATCH**: no `schema.sql` behavior change — docs, spec status updates, test-only changes, diagram updates.
+- The version bump is a judgment call made at release time by diffing `schema.sql` against the previous tag, not automatically inferred.
+
+### Architecture
+- `schema/sqlite/schema.sql` gains one additional table, `schema_version`, seeded with exactly one row holding the version string that matches the release tag. Every release updates this row alongside the tag.
+- `CHANGELOG.md` at the repo root, in [Keep a Changelog](https://keepachangelog.com/)-style `## [x.y.z] - YYYY-MM-DD` sections, is the human-readable release history and complements SemVer tags.
+- `scripts/release.sh` automates cutting a release: prompts for/derives the next version, updates `schema_version` in `schema.sql` and `CHANGELOG.md`, commits, creates an annotated git tag, pushes, and opens a GitHub Release via `gh` using the new changelog section as release notes.
+
+### Key Trade-offs
+- **Judgment-call bump vs automated schema diffing**: Bump level is chosen by the release author rather than computed from a schema diff tool. This is simpler to build and matches the stated intent that development-process guardrails (not tooling) prevent accidental breaking changes.
+- **Single schema_version row vs full migration history table**: A single current-version row is enough for a project that ships one canonical `schema.sql` per release rather than incremental migrations. If incremental migrations are introduced later, this table is the natural place to extend into a migration history.

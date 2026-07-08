@@ -11,6 +11,16 @@ sqlite3 mydb.sqlite < vendor/chess-core/schema/sqlite/schema.sql
 
 Replace the repository URL if you vendor `chess-core` from a fork, and pin the submodule to the tag or commit your application depends on.
 
+## Versioning
+
+Releases are tagged with SemVer (`vMAJOR.MINOR.PATCH`). Every schema built from `schema.sql` carries a matching `schema_version` row so a downstream app can assert it's running against the version it expects:
+
+```sql
+SELECT version FROM schema_version;
+```
+
+See [CHANGELOG.md](CHANGELOG.md) for release history and [docs/high-level-design.md](docs/high-level-design.md#release--versioning-strategy) for the versioning rules. To cut a release: `scripts/release.sh <major|minor|patch> [--dry-run]`.
+
 ## Start Reading
 
 Use [AGENTS.md](AGENTS.md) for repo navigation and workflow expectations.
